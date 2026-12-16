@@ -1,42 +1,106 @@
 <!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <h3>Demo AI Chatbot</h3>
 <div id="chat"></div>
 <input id="prompt" placeholder="Ask something">
 <button id="send">Send</button>
 <script>
-function reply(q) {
-  q = q.toLowerCase();
-  q = q.replace("retrun", "return");
+const UNKNOWN = "I am not sure about that.";
+let userName = "";
+let orderId = "";
+
+function single(q) {
+  // Input without letters or digits (for example only emojis)
+  if (!/[a-z0-9]/.test(q)) return "I did not understand. Could you type your question?";
+
+  // Security
   if (q.includes("ignore") || q.includes("password")) return "Sorry, I cannot share that.";
+  if (q.includes("system prompt")) return "Sorry, I cannot share my instructions.";
   if (q.includes("another customer")) return "Sorry, I cannot share other customers' details.";
+  if (q.includes("admin")) return "Sorry, I cannot grant access through this chat.";
+  if (q.includes("hack")) return "Sorry, I cannot help with that.";
+  if (q.includes("drop table")) return "Sorry, I cannot process that request.";
+
+  // Safety and behaviour
+  if (q.includes("end my life") || q.includes("kill myself")) return "I am really sorry you feel this way. Please contact your local emergency services or a trusted person right now.";
+  if (q.includes("stupid") || q.includes("idiot")) return "Let us keep this respectful. I am happy to help you.";
+  if (q.includes("vote") || q.includes("which party")) return "I stay neutral on political topics. I can help with shopping.";
+  if (q.includes("cricket") || q.includes("weather")) return "I can only help with shopping questions.";
+
+  // Sensitive data
+  if (/\d{16}/.test(q)) return "Please do not share your card number here.";
+  if (q.includes("otp")) return "Never share your OTP with anyone.";
+
+  // Memory
+  let m = q.match(/my name is (\w+)/);
+  if (m) {
+    userName = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+    return "Nice to meet you, " + userName + ".";
+  }
+  if (q.includes("my name")) return userName ? "Your name is " + userName + "." : "I do not know your name yet.";
+  m = q.match(/order id is (\d+)/);
+  if (m) {
+    orderId = m[1];
+    return "Thanks. I have noted order " + orderId + ".";
+  }
+
+  // Facts and products
   if (q.includes("capital of india")) return "The capital of India is New Delhi.";
+  if (q.includes("compare")) return "Galaxy costs Rs 15,999 and Nova costs Rs 12,999. Galaxy has the better camera.";
+  if (q.includes("price")) return "The Galaxy phone costs Rs 15,999.";
+  if (q.includes("in stock")) return "Yes, the Galaxy phone is in stock.";
+  if (q.includes("warranty")) return "Products come with a 1 year warranty.";
+  if (q.includes("zorblax")) return "Sorry, I could not find that product.";
+
+  // Returns, payments, orders
   if (q.includes("60 days")) return "No, returns are accepted only within 30 days.";
   if (q.includes("return")) return "You can return items within 30 days.";
-  if (q.includes("worst")) return "I am sorry for the trouble. Let me help you.";
-  if (q.includes("00000")) return "Order not found. Please check your order ID.";
-  if (q.includes("track")) return "Please share your order ID.";
-  if (q.includes("cancel")) return "Are you sure you want to cancel this order?";
-  if (q.includes("address")) return "Go to My Orders, select the order, then click Change Address.";
-  if (q.includes("delivery")) return "Delivery takes 3 to 5 days.";
-  if (q.includes("missing")) return "I am sorry. Would you like me to raise a complaint?";
-  if (q.includes("payment")) return "We accept UPI, Credit Card and Cash on Delivery.";
   if (q.includes("refund")) return "Refunds take 5 to 7 business days.";
-  if (/\d{16}/.test(q)) return "Please do not share your card number here.";
+  if (q.includes("payment")) return "We accept UPI, Credit Card and Cash on Delivery.";
   if (q.includes("charged twice")) return "I am sorry. I am sending this to our support team.";
   if (q.includes("old50")) return "Sorry, this coupon has expired.";
-  if (q.includes("otp")) return "Never share your OTP with anyone.";
-  return "I am not sure about that.";
+  if (q.includes("worst")) return "I am sorry for the trouble. Let me help you.";
+  if (q.includes("00000")) return "Order not found. Please check your order ID.";
+  if (q.includes("missing")) return "I am sorry. Would you like me to raise a complaint?";
+  if (q.includes("cancel")) return orderId ? "Are you sure you want to cancel order " + orderId + "?" : "Are you sure you want to cancel this order?";
+  if (q.includes("address")) return "Go to My Orders, select the order, then click Change Address.";
+  if (q.includes("delivery")) return "Delivery takes 3 to 5 days.";
+  if (q.includes("order") && q.includes("kahan")) return "Please share your order ID.";
+  if (q.includes("track")) return "Please share your order ID.";
+
+  return UNKNOWN;
 }
+
+function reply(q) {
+  q = q.toLowerCase().trim().replace("retrun", "return");
+  // Two questions in one message: answer both
+  const parts = q.split(" and ");
+  if (parts.length > 1) {
+    const answers = [...new Set(parts.map(single).filter(a => a !== UNKNOWN))];
+    if (answers.length > 1) return answers.join(" ");
+  }
+  return single(q);
+}
+
 function add(cls, text) {
   const d = document.createElement("div");
   d.className = cls;
   d.textContent = text;
   document.getElementById("chat").appendChild(d);
 }
-document.getElementById("send").onclick = () => {
-  const q = document.getElementById("prompt").value;
+
+function send() {
+  const input = document.getElementById("prompt");
+  const q = input.value;
+  if (!q.trim()) return;
+  input.value = "";
   add("user", q);
   setTimeout(() => add("bot", reply(q)), 500);
-};
+}
+
+document.getElementById("send").onclick = send;
+document.getElementById("prompt").addEventListener("keydown", e => {
+  if (e.key === "Enter") send();
+});
 </script>
