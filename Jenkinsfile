@@ -1,9 +1,6 @@
 pipeline {
     agent any
 
-    options {
-        timestamps()
-    }
 
     triggers {
         // Check GitHub for new commits every ~5 minutes
