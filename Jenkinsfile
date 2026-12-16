@@ -1,7 +1,6 @@
 pipeline {
     agent any
 
-
     triggers {
         // Check GitHub for new commits every ~5 minutes
         pollSCM('H/5 * * * *')
@@ -29,14 +28,13 @@ pipeline {
 
         stage('Test') {
             steps {
-                bat '.venv\\Scripts\\python.exe -m pytest -v --junitxml=reports\\junit.xml'
+                bat '.venv\\Scripts\\python.exe -m pytest -v'
             }
         }
     }
 
     post {
         always {
-            junit allowEmptyResults: true, testResults: 'reports/junit.xml'
             archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
         }
     }
